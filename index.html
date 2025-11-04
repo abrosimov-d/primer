@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Математические примеры для печати</title>
+    <style>
+      :root {
+        --font-size: 34pt;
+        --gap: 20pt;
+        --box-size: 40pt;
+        --page-padding: 24mm;
+      }
+
+      html, body {
+        height: 100%;
+      }
+
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+        line-height: 1.2;
+        color: #111;
+        background: #fff;
+      }
+
+      .toolbar {
+        position: sticky;
+        top: 0;
+        display: flex;
+        gap: 8px;
+        padding: 12px 16px;
+        background: #f7f7f7;
+        border-bottom: 1px solid #e5e5e5;
+        z-index: 10;
+      }
+
+      .toolbar button {
+        padding: 10px 14px;
+        font-size: 14px;
+        border: 1px solid #c9c9c9;
+        background: #fff;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .toolbar .field {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0 8px;
+      }
+
+      .toolbar input[type="number"] {
+        width: 80px;
+        padding: 8px 10px;
+        font-size: 14px;
+        border: 1px solid #c9c9c9;
+        border-radius: 8px;
+        background: #fff;
+      }
+
+      .toolbar button:hover {
+        background: #f0f0f0;
+      }
+
+      .page {
+        max-width: 210mm; /* A4 width */
+        margin: 0 auto;
+        padding: 20mm;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      h1 {
+        font-size: 18pt;
+        margin: 16pt 0 12pt;
+        text-align: center;
+        font-weight: 600;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: var(--gap);
+        align-items: center;
+        width: 100%;
+        max-width: 140mm;
+        margin: 0 auto;
+      }
+
+      .item {
+        font-size: var(--font-size);
+        display: flex;
+        align-items: center;
+        gap: 10pt;
+        min-height: calc(var(--box-size) + 6pt);
+      }
+
+      
+
+      .expr {
+        white-space: nowrap;
+      }
+
+      .box {
+        display: inline-block;
+        width: var(--box-size);
+        height: var(--box-size);
+        border: 2pt solid #111;
+        box-sizing: border-box;
+        vertical-align: middle;
+      }
+
+      .meta, .footer-note {
+        margin-top: 18pt;
+        font-size: 10pt;
+        color: #666;
+      }
+
+      .meta {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12pt;
+        text-align: center;
+      }
+
+      @media print {
+        @page {
+          size: A4 portrait;
+          margin: var(--page-padding);
+        }
+        .toolbar, .footer-note { display: none !important; }
+        .page { padding: 0; }
+        .grid { gap: 18pt; }
+      .item { break-inside: avoid; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <span class="field">
+        <label for="max-number">Макс. число:</label>
+        <input id="max-number" type="number" min="5" max="10000" step="1" value="20" />
+      </span>
+      <button id="regen">Сгенерировать заново</button>
+      <button id="print">Печать</button>
+    </div>
+
+    <div class="page">
+      <h1>Реши примеры</h1>
+      <div class="meta">
+        <div id="stamp">Сгенерировано: —</div>
+      </div>
+      <div id="grid" class="grid" aria-live="polite"></div>
+      <div class="footer-note">Всего заданий: 10</div>
+    </div>
+
+    <script>
+      function getRandomInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function formatStamp(date) {
+        const two = (n) => String(n).padStart(2, '0');
+        const dd = two(date.getDate());
+        const mm = two(date.getMonth() + 1);
+        const yyyy = date.getFullYear();
+        const hh = two(date.getHours());
+        const min = two(date.getMinutes());
+        const ss = two(date.getSeconds());
+        return `${dd}.${mm}.${yyyy} ${hh}:${min}:${ss}`;
+      }
+
+      function generateProblem(maxValue) {
+        // Choose addition or subtraction
+        const isAddition = Math.random() < 0.5;
+        if (isAddition) {
+          const a = getRandomInt(1, maxValue);
+          const b = getRandomInt(1, maxValue);
+          const answer = a + b;
+          return { text: `${a} + ${b} =`, answer };
+        } else {
+          // Ensure non-negative results for subtraction
+          const a = getRandomInt(1, maxValue);
+          const b = getRandomInt(1, a);
+          const answer = a - b;
+          return { text: `${a} − ${b} =`, answer };
+        }
+      }
+
+      function generateList(count) {
+        const container = document.getElementById('grid');
+        const maxInput = document.getElementById('max-number');
+        const maxValue = Math.max(1, Math.min(10000, parseInt(maxInput.value || '20', 10)));
+        const stamp = document.getElementById('stamp');
+        const now = new Date();
+        if (stamp) {
+          stamp.textContent = `Сгенерировано: ${formatStamp(now)}`;
+        }
+        container.innerHTML = '';
+        for (let i = 0; i < count; i++) {
+          const item = document.createElement('div');
+          item.className = 'item';
+
+          const expr = document.createElement('span');
+          expr.className = 'expr';
+          const { text, answer } = generateProblem(maxValue);
+          expr.textContent = text + ' ';
+
+          // Place expression first so boxes go after '='
+          item.appendChild(expr);
+
+          const digits = Math.max(1, Math.abs(answer).toString().length);
+          for (let d = 0; d < digits; d++) {
+            const box = document.createElement('span');
+            box.className = 'box';
+            box.setAttribute('aria-label', 'Поле для ответа');
+            item.appendChild(box);
+          }
+          container.appendChild(item);
+        }
+      }
+
+      document.getElementById('max-number').addEventListener('change', () => {
+        generateList(10);
+      });
+
+      document.getElementById('regen').addEventListener('click', () => {
+        generateList(10);
+      });
+
+      document.getElementById('print').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Initial render
+      generateList(10);
+    </script>
+  </body>
+  </html>
+
+
